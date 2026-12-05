@@ -4,12 +4,14 @@
 #   3.12 -> 0.13.205 (HA 2025.1.4)
 #   3.13 -> 0.13.316 (HA 2026.2.3)
 #   3.14 -> 0.13.340 (HA 2026.6.4)
+#   3.15 -> 0.13.375 (HA 2026.10.4; the first with a Pillow that has 3.15 wheels)
 # Python 3.11 is not supported: the newest pytest-hacc for 3.11 bundles HA
 # 2024.3.3, which predates ConfigEntry.runtime_data (HA 2024.6) that this
 # integration relies on. Bump manually to avoid auto-pulling beta HA versions.
 pytest-homeassistant-custom-component==0.13.205; python_version == "3.12"
 pytest-homeassistant-custom-component==0.13.316; python_version == "3.13"
-pytest-homeassistant-custom-component==0.13.340; python_version >= "3.14"
+pytest-homeassistant-custom-component==0.13.340; python_version == "3.14"
+pytest-homeassistant-custom-component==0.13.375; python_version >= "3.15"
 aioresponses>=0.7.6
 pytest-asyncio>=0.23.0
 pytest-cov>=4.0
