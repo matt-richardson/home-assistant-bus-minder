@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.4](https://github.com/matt-richardson/home-assistant-bus-minder/compare/v1.4.3...v1.4.4) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update dependency aioresponses to v0.7.9 ([#24](https://github.com/matt-richardson/home-assistant-bus-minder/issues/24)) ([97f8d58](https://github.com/matt-richardson/home-assistant-bus-minder/commit/97f8d586d4e40d3d8e4d8bd7ebbeaf39ce9d26a9))
+* **deps:** update dependency pytest-asyncio to v1 ([#27](https://github.com/matt-richardson/home-assistant-bus-minder/issues/27)) ([69aa991](https://github.com/matt-richardson/home-assistant-bus-minder/commit/69aa991fc5975c661691b8c481881d0efcfa0289))
+* **deps:** update github actions to v7 ([#28](https://github.com/matt-richardson/home-assistant-bus-minder/issues/28)) ([1210c44](https://github.com/matt-richardson/home-assistant-bus-minder/commit/1210c4488e4fa843d344cbd43a49a889eb3bf687))
+* drop aiohttp from manifest requirements ([#21](https://github.com/matt-richardson/home-assistant-bus-minder/issues/21)) ([cf182ef](https://github.com/matt-richardson/home-assistant-bus-minder/commit/cf182effeafea9860a5ba97ea8230542e12b1440))
+
 ## [1.4.3](https://github.com/matt-richardson/home-assistant-bus-minder/compare/v1.4.2...v1.4.3) (2026-08-05)
 
 
