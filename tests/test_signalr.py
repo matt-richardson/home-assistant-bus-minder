@@ -1,9 +1,8 @@
+import asyncio
 import json
 from unittest.mock import patch
 
 import aiohttp
-import pytest
-from aioresponses import aioresponses as aioresponses_ctx
 
 from custom_components.busminder.signalr import SignalRClient
 
@@ -39,21 +38,15 @@ GPS_MSG = json.dumps(
 )
 
 
-@pytest.fixture
-def mock_aiohttp():
-    with aioresponses_ctx() as m:
-        yield m
-
-
-async def test_negotiate(mock_aiohttp):
+async def test_negotiate(aioclient_mock):
     import urllib.parse
 
     qs = urllib.parse.urlencode({"clientProtocol": "2.0", "connectionData": '[{"name":"broadcasthub"}]'})
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/negotiate?{qs}",
-        payload=NEGOTIATE_RESP,
+        json=NEGOTIATE_RESP,
     )
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         token, keepalive_s = await client._negotiate()
     assert token == TOKEN
@@ -84,7 +77,7 @@ async def test_parse_non_gps_method_ignored():
         assert client._parse_sse_payload(msg) == []
 
 
-async def test_start(mock_aiohttp):
+async def test_start(aioclient_mock):
     """_start() calls /start endpoint with the connection token."""
     import urllib.parse
 
@@ -97,16 +90,16 @@ async def test_start(mock_aiohttp):
             "connectionData": '[{"name":"broadcasthub"}]',
         }
     )
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/start?{qs}",
-        payload={"Response": "started"},
+        json={"Response": "started"},
     )
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         await client._start(token)  # should not raise
 
 
-async def test_register(mock_aiohttp):
+async def test_register(aioclient_mock):
     """_register() POSTs to /send endpoint."""
     import urllib.parse
 
@@ -119,11 +112,11 @@ async def test_register(mock_aiohttp):
             "connectionData": '[{"name":"broadcasthub"}]',
         }
     )
-    mock_aiohttp.post(
+    aioclient_mock.post(
         f"https://live.busminder.com.au/signalr/send?{qs}",
-        payload={"I": "0"},
+        json={"I": "0"},
     )
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         await client._register(token)  # should not raise
 
@@ -154,7 +147,7 @@ async def test_parse_gps_bad_args_returns_empty():
     assert result == []
 
 
-async def test_stream_yields_positions(mock_aiohttp):
+async def test_stream_yields_positions(aioclient_mock):
     """stream() negotiates, connects, and yields BusPosition objects."""
     import urllib.parse
 
@@ -162,9 +155,9 @@ async def test_stream_yields_positions(mock_aiohttp):
 
     # Negotiate
     neg_qs = urllib.parse.urlencode({"clientProtocol": "2.0", "connectionData": '[{"name":"broadcasthub"}]'})
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/negotiate?{neg_qs}",
-        payload=NEGOTIATE_RESP,
+        json=NEGOTIATE_RESP,
     )
 
     # Connect — SSE stream: send "initialized" then a GPS message
@@ -178,27 +171,26 @@ async def test_stream_yields_positions(mock_aiohttp):
             "connectionData": '[{"name":"broadcasthub"}]',
         }
     )
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/connect?{connect_qs}",
-        body=sse_lines,
-        content_type="text/event-stream",
+        content=sse_lines,
     )
 
     # Start
     start_qs = connect_qs  # same params
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/start?{start_qs}",
-        payload={"Response": "started"},
+        json={"Response": "started"},
     )
 
     # Register (POST to /send)
-    mock_aiohttp.post(
+    aioclient_mock.post(
         f"https://live.busminder.com.au/signalr/send?{connect_qs}",
-        payload={"I": "0"},
+        json={"I": "0"},
     )
 
     positions = []
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         with patch("custom_components.busminder.signalr.asyncio.sleep"):
             async for pos in client.stream():
@@ -209,14 +201,14 @@ async def test_stream_yields_positions(mock_aiohttp):
     assert positions[0].trip_id == 10001
 
 
-async def test_stream_calls_on_connected_after_init(mock_aiohttp):
+async def test_stream_calls_on_connected_after_init(aioclient_mock):
     """stream() calls on_connected after the initialized handshake completes."""
     import urllib.parse
 
     token = TOKEN
 
     neg_qs = urllib.parse.urlencode({"clientProtocol": "2.0", "connectionData": '[{"name":"broadcasthub"}]'})
-    mock_aiohttp.get(f"https://live.busminder.com.au/signalr/negotiate?{neg_qs}", payload=NEGOTIATE_RESP)
+    aioclient_mock.get(f"https://live.busminder.com.au/signalr/negotiate?{neg_qs}", json=NEGOTIATE_RESP)
 
     sse_lines = (f"data: initialized\n\n" f"data: {GPS_MSG}\n\n").encode()
     connect_qs = urllib.parse.urlencode(
@@ -227,16 +219,15 @@ async def test_stream_calls_on_connected_after_init(mock_aiohttp):
             "connectionData": '[{"name":"broadcasthub"}]',
         }
     )
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/connect?{connect_qs}",
-        body=sse_lines,
-        content_type="text/event-stream",
+        content=sse_lines,
     )
-    mock_aiohttp.get(f"https://live.busminder.com.au/signalr/start?{connect_qs}", payload={"Response": "started"})
-    mock_aiohttp.post(f"https://live.busminder.com.au/signalr/send?{connect_qs}", payload={"I": "0"})
+    aioclient_mock.get(f"https://live.busminder.com.au/signalr/start?{connect_qs}", json={"Response": "started"})
+    aioclient_mock.post(f"https://live.busminder.com.au/signalr/send?{connect_qs}", json={"I": "0"})
 
     connected_calls = []
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         with patch("custom_components.busminder.signalr.asyncio.sleep"):
             async for _ in client.stream(on_connected=lambda: connected_calls.append(1)):
@@ -245,14 +236,14 @@ async def test_stream_calls_on_connected_after_init(mock_aiohttp):
     assert len(connected_calls) == 1
 
 
-async def test_stream_calls_on_heartbeat_for_keepalive_and_data(mock_aiohttp):
+async def test_stream_calls_on_heartbeat_for_keepalive_and_data(aioclient_mock):
     """on_heartbeat fires for every SSE data line received after init — including {} keepalives."""
     import urllib.parse
 
     token = TOKEN
 
     neg_qs = urllib.parse.urlencode({"clientProtocol": "2.0", "connectionData": '[{"name":"broadcasthub"}]'})
-    mock_aiohttp.get(f"https://live.busminder.com.au/signalr/negotiate?{neg_qs}", payload=NEGOTIATE_RESP)
+    aioclient_mock.get(f"https://live.busminder.com.au/signalr/negotiate?{neg_qs}", json=NEGOTIATE_RESP)
 
     # initialized → {} keepalive → {} keepalive → GPS message
     sse_lines = (f"data: initialized\n\n" f"data: {{}}\n\n" f"data: {{}}\n\n" f"data: {GPS_MSG}\n\n").encode()
@@ -264,16 +255,15 @@ async def test_stream_calls_on_heartbeat_for_keepalive_and_data(mock_aiohttp):
             "connectionData": '[{"name":"broadcasthub"}]',
         }
     )
-    mock_aiohttp.get(
+    aioclient_mock.get(
         f"https://live.busminder.com.au/signalr/connect?{connect_qs}",
-        body=sse_lines,
-        content_type="text/event-stream",
+        content=sse_lines,
     )
-    mock_aiohttp.get(f"https://live.busminder.com.au/signalr/start?{connect_qs}", payload={"Response": "started"})
-    mock_aiohttp.post(f"https://live.busminder.com.au/signalr/send?{connect_qs}", payload={"I": "0"})
+    aioclient_mock.get(f"https://live.busminder.com.au/signalr/start?{connect_qs}", json={"Response": "started"})
+    aioclient_mock.post(f"https://live.busminder.com.au/signalr/send?{connect_qs}", json={"I": "0"})
 
     heartbeats = []
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         client = SignalRClient(session, ROUTE_UUID)
         with patch("custom_components.busminder.signalr.asyncio.sleep"):
             async for _ in client.stream(on_heartbeat=lambda: heartbeats.append(1)):

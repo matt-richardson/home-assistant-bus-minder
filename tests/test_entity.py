@@ -9,6 +9,7 @@ from custom_components.busminder.const import (
     CONF_ROUTES,
     DOMAIN,
 )
+from tests.helpers import get_device
 
 
 async def test_sensor_has_device_info(hass: HomeAssistant, mock_config_entry):
@@ -16,10 +17,7 @@ async def test_sensor_has_device_info(hass: HomeAssistant, mock_config_entry):
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    from homeassistant.helpers import device_registry as dr
-
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={("busminder", f"{mock_config_entry.entry_id}_10001")})
+    device = get_device(hass, ("busminder", f"{mock_config_entry.entry_id}_10001"), mock_config_entry.entry_id)
     assert device is not None
     assert device.manufacturer == "BusMinder"
     assert device.entry_type == DeviceEntryType.SERVICE
@@ -30,7 +28,6 @@ async def test_device_tracker_has_same_device(hass: HomeAssistant, mock_config_e
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
 
     ent_reg = er.async_get(hass)
@@ -38,8 +35,7 @@ async def test_device_tracker_has_same_device(hass: HomeAssistant, mock_config_e
     assert entity is not None
     assert entity.device_id is not None
 
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={("busminder", f"{mock_config_entry.entry_id}_10001")})
+    device = get_device(hass, ("busminder", f"{mock_config_entry.entry_id}_10001"), mock_config_entry.entry_id)
     assert device is not None
     assert entity.device_id == device.id
 
@@ -50,10 +46,7 @@ async def test_device_name_is_route_and_stop(hass: HomeAssistant, mock_config_en
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    from homeassistant.helpers import device_registry as dr
-
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={("busminder", f"{mock_config_entry.entry_id}_10001")})
+    device = get_device(hass, ("busminder", f"{mock_config_entry.entry_id}_10001"), mock_config_entry.entry_id)
     assert device is not None
     assert device.name == "1001 : Springfield 1 | Springfield High to City - PM - Springfield High - Main Gate"
 
@@ -86,9 +79,6 @@ async def test_custom_route_name_becomes_device_name(hass: HomeAssistant):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    from homeassistant.helpers import device_registry as dr
-
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={("busminder", f"{entry.entry_id}_10001")})
+    device = get_device(hass, ("busminder", f"{entry.entry_id}_10001"), entry.entry_id)
     assert device is not None
     assert device.name == "My Bus - Front Gate"

@@ -2,10 +2,10 @@ from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.busminder.const import CONF_OPERATOR_URL, CONF_ROUTE_GROUP_UUID, CONF_ROUTES, DOMAIN
+from tests.helpers import get_device
 
 
 async def test_async_reload_entry(hass: HomeAssistant, mock_config_entry):
@@ -57,8 +57,7 @@ async def test_remove_config_entry_device(hass: HomeAssistant, mock_config_entry
     await hass.async_block_till_done()
 
     # Find the device for trip_id 10001
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_10001")})
+    device = get_device(hass, (DOMAIN, f"{mock_config_entry.entry_id}_10001"), mock_config_entry.entry_id)
     assert device is not None
 
     from custom_components.busminder import async_remove_config_entry_device
@@ -92,8 +91,7 @@ async def test_remove_config_entry_device_also_clears_options(hass: HomeAssistan
     )
     await hass.async_block_till_done()
 
-    dev_reg = dr.async_get(hass)
-    device = dev_reg.async_get_device(identifiers={(DOMAIN, f"{mock_config_entry.entry_id}_10001")})
+    device = get_device(hass, (DOMAIN, f"{mock_config_entry.entry_id}_10001"), mock_config_entry.entry_id)
     assert device is not None
 
     from custom_components.busminder import async_remove_config_entry_device
