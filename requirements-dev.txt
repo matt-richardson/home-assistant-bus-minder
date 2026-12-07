@@ -12,7 +12,6 @@ pytest-homeassistant-custom-component==0.13.205; python_version == "3.12"
 pytest-homeassistant-custom-component==0.13.316; python_version == "3.13"
 pytest-homeassistant-custom-component==0.13.340; python_version == "3.14"
 pytest-homeassistant-custom-component==0.13.375; python_version >= "3.15"
-aioresponses>=0.7.6
 pytest-asyncio>=0.23.0
 pytest-cov>=4.0
 black>=24.0

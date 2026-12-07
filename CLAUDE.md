@@ -53,7 +53,8 @@ Types: `feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `ci`
 
 - All tests use `pytest-homeassistant-custom-component` for HA fixtures
 - `conftest.py` provides `mock_config_entry` with fictional "Springfield High" scenario
-- HTTP calls are mocked with `aioresponses`
+- HTTP calls are mocked with HA's `aioclient_mock` fixture (sessions from `aioclient_mock.create_session(...)`); aioresponses broke with aiohttp 3.14
+- Look devices up with `tests/helpers.py`'s `get_device`, which works on both old and new HA device-registry APIs
 - SignalR client is mocked with `unittest.mock.patch`
 - TDD: write the failing test first, then implement
 

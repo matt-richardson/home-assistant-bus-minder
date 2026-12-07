@@ -69,7 +69,7 @@ def no_pycares_resolver_thread():
     daemon ``_run_safe_shutdown_loop`` thread. HA's verify_cleanup fixture
     flags that lingering thread as a leak on some HA versions (e.g. 2025.1 on
     Python 3.12), failing otherwise-passing tests at teardown. Tests never do
-    real DNS (aioresponses/mocks intercept), so the threaded resolver — which
+    real DNS (aioclient_mock/mocks intercept), so the threaded resolver — which
     uses the loop executor and leaves no daemon thread — is a safe drop-in.
     """
     from aiohttp.resolver import ThreadedResolver  # pylint: disable=import-outside-toplevel

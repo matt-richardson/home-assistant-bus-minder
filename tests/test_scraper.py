@@ -1,8 +1,8 @@
+import asyncio
 from pathlib import Path
 
 import aiohttp
 import pytest
-from aioresponses import aioresponses as aioresponses_ctx
 
 from custom_components.busminder.exceptions import BusMinderConnectionError
 from custom_components.busminder.scraper import (
@@ -18,17 +18,11 @@ OPERATOR_URL = "https://example-buslines.com.au/live-tracking/springfield-high/"
 MAPS_URL = "https://maps.busminder.com.au/route/live/AAAAAAAA-0000-4000-8000-000000000001"
 
 
-@pytest.fixture
-def mock_aiohttp():
-    with aioresponses_ctx() as m:
-        yield m
+async def test_fetch_route_group_success(aioclient_mock):
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(MAPS_URL, text=ROUTE_GROUP_HTML)
 
-
-async def test_fetch_route_group_success(mock_aiohttp):
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL, body=ROUTE_GROUP_HTML, content_type="text/html")
-
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         group = await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
     assert group.uuid == "aaaaaaaa-0000-4000-8000-000000000001"
@@ -38,11 +32,11 @@ async def test_fetch_route_group_success(mock_aiohttp):
     assert group.routes[1].route_number == "1002"
 
 
-async def test_fetch_route_group_stops(mock_aiohttp):
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL, body=ROUTE_GROUP_HTML, content_type="text/html")
+async def test_fetch_route_group_stops(aioclient_mock):
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(MAPS_URL, text=ROUTE_GROUP_HTML)
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         group = await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
     all_stops = group.all_stops()
@@ -51,11 +45,11 @@ async def test_fetch_route_group_stops(mock_aiohttp):
     assert "City Station" in stop_names
 
 
-async def test_fetch_route_group_stop_position(mock_aiohttp):
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL, body=ROUTE_GROUP_HTML, content_type="text/html")
+async def test_fetch_route_group_stop_position(aioclient_mock):
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(MAPS_URL, text=ROUTE_GROUP_HTML)
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         group = await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
     main_gate_stop = next(s for s in group.all_stops() if "Main Gate" in s.name)
@@ -64,47 +58,46 @@ async def test_fetch_route_group_stop_position(mock_aiohttp):
     assert abs(main_gate_stop.lng - 145.33912) < 0.001
 
 
-async def test_fetch_route_group_no_iframe(mock_aiohttp):
-    mock_aiohttp.get(OPERATOR_URL, body="<html><body>No iframe here</body></html>", content_type="text/html")
+async def test_fetch_route_group_no_iframe(aioclient_mock):
+    aioclient_mock.get(OPERATOR_URL, text="<html><body>No iframe here</body></html>")
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="No BusMinder iframe"):
             await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
 
-async def test_fetch_route_group_connection_error(mock_aiohttp):
-    mock_aiohttp.get(OPERATOR_URL, exception=aiohttp.ClientConnectionError("timeout"))
+async def test_fetch_route_group_connection_error(aioclient_mock):
+    aioclient_mock.get(OPERATOR_URL, exc=aiohttp.ClientConnectionError("timeout"))
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="Cannot connect"):
             await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
 
-async def test_fetch_route_group_maps_connection_error(mock_aiohttp):
+async def test_fetch_route_group_maps_connection_error(aioclient_mock):
     """Raises BusMinderConnectionError when maps.busminder.com.au is unreachable."""
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL, exception=aiohttp.ClientConnectionError("timeout"))
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(MAPS_URL, exc=aiohttp.ClientConnectionError("timeout"))
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="Cannot fetch route group page"):
             await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
 
-async def test_fetch_route_group_no_routemap_data(mock_aiohttp):
+async def test_fetch_route_group_no_routemap_data(aioclient_mock):
     """Raises BusMinderConnectionError when routemap data is not found on BusMinder page."""
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(
         MAPS_URL,
-        body="<html><body><title>Test</title>No routemap here</body></html>",
-        content_type="text/html",
+        text="<html><body><title>Test</title>No routemap here</body></html>",
     )
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="Could not find routemap data"):
             await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
 
-async def test_fetch_route_group_invalid_json(mock_aiohttp):
+async def test_fetch_route_group_invalid_json(aioclient_mock):
     """Raises BusMinderConnectionError when routemap JSON is invalid."""
     # Build a page that has the routemap script but with invalid JSON
     bad_json_html = (
@@ -112,10 +105,10 @@ async def test_fetch_route_group_invalid_json(mock_aiohttp):
         "<script>var liveMap = new routemap('', {invalid: json:});</script>"
         "</body></html>"
     )
-    mock_aiohttp.get(OPERATOR_URL, body=OPERATOR_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL, body=bad_json_html, content_type="text/html")
+    aioclient_mock.get(OPERATOR_URL, text=OPERATOR_HTML)
+    aioclient_mock.get(MAPS_URL, text=bad_json_html)
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="Invalid routemap JSON"):
             await fetch_route_group_from_operator_url(session, OPERATOR_URL)
 
@@ -165,11 +158,11 @@ MAPS_URL_1 = f"https://maps.busminder.com.au/route/live/{UUID_1.upper()}"
 MAPS_URL_2 = f"https://maps.busminder.com.au/route/live/{UUID_2.upper()}"
 
 
-async def test_fetch_route_groups_by_uuids_merges(mock_aiohttp):
-    mock_aiohttp.get(MAPS_URL_1, body=ROUTE_GROUP_HTML, content_type="text/html")
-    mock_aiohttp.get(MAPS_URL_2, body=ROUTE_GROUP_HTML, content_type="text/html")
+async def test_fetch_route_groups_by_uuids_merges(aioclient_mock):
+    aioclient_mock.get(MAPS_URL_1, text=ROUTE_GROUP_HTML)
+    aioclient_mock.get(MAPS_URL_2, text=ROUTE_GROUP_HTML)
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         group = await fetch_route_groups_by_uuids(session, [UUID_1, UUID_2])
 
     # Two routes per group → four merged; uuid is the first.
@@ -179,14 +172,13 @@ async def test_fetch_route_groups_by_uuids_merges(mock_aiohttp):
     assert group.name == "Springfield High"
 
 
-async def test_fetch_route_groups_by_uuids_raises_on_bad_uuid(mock_aiohttp):
-    mock_aiohttp.get(MAPS_URL_1, body=ROUTE_GROUP_HTML, content_type="text/html")
-    mock_aiohttp.get(
+async def test_fetch_route_groups_by_uuids_raises_on_bad_uuid(aioclient_mock):
+    aioclient_mock.get(MAPS_URL_1, text=ROUTE_GROUP_HTML)
+    aioclient_mock.get(
         MAPS_URL_2,
-        body="<html><title>x</title>no routemap</html>",
-        content_type="text/html",
+        text="<html><title>x</title>no routemap</html>",
     )
 
-    async with aiohttp.ClientSession() as session:
+    async with aioclient_mock.create_session(asyncio.get_running_loop()) as session:
         with pytest.raises(BusMinderConnectionError, match="Could not find routemap data"):
             await fetch_route_groups_by_uuids(session, [UUID_1, UUID_2])
