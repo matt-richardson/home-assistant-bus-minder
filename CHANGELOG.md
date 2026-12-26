@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.5](https://github.com/matt-richardson/home-assistant-bus-minder/compare/v1.4.4...v1.4.5) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** keep habluetooth below 10 for the tests ([df9f94d](https://github.com/matt-richardson/home-assistant-bus-minder/commit/df9f94d1d4c57ca012dd4070451fd9f9937f1208))
+* **deps:** update booyaka101/hass-breakage-radar action to v1.29.4 ([#34](https://github.com/matt-richardson/home-assistant-bus-minder/issues/34)) ([6687412](https://github.com/matt-richardson/home-assistant-bus-minder/commit/6687412b122045cacdffef3431bf3222ceb393b3))
+
 ## [1.4.4](https://github.com/matt-richardson/home-assistant-bus-minder/compare/v1.4.3...v1.4.4) (2026-12-11)
 
 
