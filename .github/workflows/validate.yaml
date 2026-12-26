@@ -18,6 +18,8 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: black
@@ -42,6 +44,10 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+          # Reuse the wheels pip built from source (numpy, pydantic-core and others have no
+          # wheels for the newest Python), so they aren't recompiled every run
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
       - name: pytest with coverage
