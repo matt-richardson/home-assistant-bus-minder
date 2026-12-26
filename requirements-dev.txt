@@ -12,6 +12,10 @@ pytest-homeassistant-custom-component==0.13.205; python_version == "3.12"
 pytest-homeassistant-custom-component==0.13.316; python_version == "3.13"
 pytest-homeassistant-custom-component==0.13.340; python_version == "3.14"
 pytest-homeassistant-custom-component==0.13.375; python_version >= "3.15"
+# habluetooth 10 removed habluetooth.util.recover_adapter, which these harness releases'
+# fixtures patch for every test, and nothing else here pins habluetooth. Drop this once
+# every pinned pytest-homeassistant-custom-component release no longer patches it.
+habluetooth<10
 pytest-asyncio>=0.23.0
 pytest-cov>=4.0
 black>=24.0
