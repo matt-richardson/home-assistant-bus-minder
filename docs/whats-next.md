@@ -6,7 +6,6 @@ Ideas and deferred work for future iterations.
 
 ## Quality / Certification
 
-- **HACS submission** — submitted ([hacs/default#6691](https://github.com/hacs/default/pull/6691)), pending review.
 - **Gold tier** — review the [Gold tier checklist](https://developers.home-assistant.io/docs/core/integration-quality-scale/checklist) and identify gaps.
 
 ## Features

@@ -6,7 +6,7 @@
 
 Track live school bus arrival times and GPS positions from [BusMinder](https://busminder.com.au/) in Home Assistant.
 
-[hacs-badge]: https://img.shields.io/badge/HACS-Custom-41BDF5.svg
+[hacs-badge]: https://img.shields.io/badge/Marketplace-listed-41BDF5.svg
 [hacs-url]: https://hacs.xyz
 [ci-badge]: https://github.com/matt-richardson/home-assistant-bus-minder/actions/workflows/validate.yaml/badge.svg
 [ci-url]: https://github.com/matt-richardson/home-assistant-bus-minder/actions/workflows/validate.yaml
@@ -36,12 +36,10 @@ Track live school bus arrival times and GPS positions from [BusMinder](https://b
 
 ## Installation
 
-### Via HACS (recommended)
+### Via the Marketplace (recommended)
 
-1. Open HACS → Integrations → ⋮ → Custom repositories
-2. Add `https://github.com/matt-richardson/home-assistant-bus-minder` as an **Integration**
-3. Search for **BusMinder** and install
-4. Restart Home Assistant
+1. Search for **BusMinder** in the Marketplace (Settings → Marketplace, previously HACS) and download it
+2. Restart Home Assistant
 
 ### Manual
 
